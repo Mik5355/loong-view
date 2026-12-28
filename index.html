@@ -1,21 +1,29 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>LOONG · ALA 机场比价</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5fa;color:#182a50;font:15px/1.55 system-ui,sans-serif}header{background:#142750;color:white}main,header div{max-width:800px;margin:auto;padding:20px}header div,article div{display:flex;align-items:center;justify-content:space-between}b{font:bold italic 24px Arial;letter-spacing:1px}b i{color:#ff8756}form,article{background:white;border-radius:18px;padding:22px;margin:18px 0;box-shadow:0 6px 22px #11244b09}form{max-width:410px;margin:10vh auto}input,button{font:inherit;border:1px solid #d3dceb;padding:12px;border-radius:10px;width:100%;margin-top:12px}button{background:#ff8756;color:#17264a;cursor:pointer;font-weight:700;border:none}h1{font-size:23px;margin:0}h2{font-size:17px;margin:0 0 6px}small,p{color:#526786}article div{padding:13px 0;border-top:1px solid #edf0f7;display:grid;grid-template-columns:29% 36% 35%}span{overflow-wrap:anywhere}strong,small{display:block}em{color:#ab421d;font-style:normal;font-weight:700}#lock{width:auto;margin:0;padding:6px 15px}#msg{color:#a23f1b}article{padding:16px}strong{font-size:17px}@media(max-width:500px){main{padding:12px}article{padding:12px}article div{font-size:13px}strong{font-size:15px}}
-</style>
+nav{display:flex;background:#e2e8f2;padding:5px;border-radius:15px;gap:5px;margin-top:18px;position:sticky;top:6px;z-index:1}nav button{background:transparent;margin:0;color:#445477}nav button[aria-pressed=true]{background:#152951;color:white;box-shadow:0 2px 6px #14275028}nav button[aria-pressed=true]::before{content:'●';color:#ff8756;margin-right:8px}article h3{font-size:14px;color:#9b3d18;margin:0 0 8px}article p{margin:6px 0 12px;font-size:13px}.note{background:#fff1e7;padding:10px;border-radius:8px;color:#88421d;margin:8px 0}button:focus-visible{outline:3px solid #ff8756}</style>
 <header><div><b>L<i>O</i>ONG</b>ALA · 阿拉木图机场<button hidden id="lock">锁定</button></div></header>
 <main><form><h1>机场租车比价</h1><p>LOONG CENTURY · 内部查看</p><input aria-label="看板密码" type="password" placeholder="输入看板密码" required><button>查看报价</button><p id="msg" role="status"></p></form><section hidden></section></main>
 <script>
 const $=s=>document.querySelector(s),form=$('form'),view=$('section'),lock=$('#lock')
 function add(p,t,s){const n=document.createElement(t);n.textContent=s;p.append(n);return n}
-function draw(d){
+function draw(d,peak=false){
 view.replaceChildren()
 add(view,'h1','Trip.com 香港站 · 车型排名')
 add(view,'p','阿拉木图时间 '+new Date(d.time).toLocaleString('zh-CN',{timeZone:'Asia/Almaty',hour12:false})+' 更新')
 if(Date.now()-d.time>18*3600000)add(view,'em','数据已超过 18 小时，请核对后使用。')
 add(view,'small','人民币日均价 · 同一车行只取最低价。Skyscanner 暂未接入。')
-for(const x of d.groups){
+const nav=add(view,'nav','');nav.setAttribute('aria-label','比价时段')
+for(const [i,label] of ['近期比价','旺季比价'].entries()){
+const b=add(nav,'button',label);b.setAttribute('aria-pressed',String(Boolean(i)===peak));b.onclick=()=>{draw(d,Boolean(i));view.querySelectorAll('nav button')[i].focus({preventScroll:true});window.scrollTo(0,0)}
+}
+const show=d.groups.filter(x=>Boolean(x.festival)===peak)
+if(!show.length)add(view,'p','本次暂无旺季报价，请查看近期比价。')
+for(const x of show){
 const a=add(view,'article','')
+if(peak)add(a,'h3',x.festival+' · '+x.from+' 至 '+x.to)
 add(a,'h2',x.start.slice(5)+' → '+x.end.slice(5)+' · '+x.days+' 天')
+if(peak&&x.end>x.to)add(a,'small','还车日超出该档期 · 按整个租期计算日均价').className='note'
 add(a,'p',x.start+' 10:00 取车 · 已归类 '+x.count+' / '+x.total+' 条')
 const h=add(a,'div','');for(const t of ['车型','最低日价','第二低日价'])add(h,'small',t)
 for(const [g,rows] of x.rows){
