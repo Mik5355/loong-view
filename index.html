@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>LOONG · ALA 机场比价</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5fa;color:#182a50;font:15px/1.55 system-ui,sans-serif}header{background:#142750;color:white}main,header div{max-width:800px;margin:auto;padding:20px}header div,article div{display:flex;align-items:center;justify-content:space-between}b{font:bold italic 24px Arial;letter-spacing:1px}b i{color:#ff8756}form,article{background:white;border-radius:18px;padding:22px;margin:18px 0;box-shadow:0 6px 22px #11244b09}form{max-width:410px;margin:10vh auto}input,button{font:inherit;border:1px solid #d3dceb;padding:12px;border-radius:10px;width:100%;margin-top:12px}button{background:#ff8756;color:#17264a;cursor:pointer;font-weight:700;border:none}h1{font-size:23px;margin:0}h2{font-size:17px;margin:0 0 6px}small,p{color:#526786}article div{padding:13px 0;border-top:1px solid #edf0f7;display:grid;grid-template-columns:29% 36% 35%}span{overflow-wrap:anywhere}strong,small{display:block}em{color:#ab421d;font-style:normal;font-weight:700}#lock{width:auto;margin:0;padding:6px 15px}#msg{color:#a23f1b}article{padding:16px}strong{font-size:17px}@media(max-width:500px){main{padding:12px}article{padding:12px}article div{font-size:13px}strong{font-size:15px}}
+</style>
+<header><div><b>L<i>O</i>ONG</b>ALA · 阿拉木图机场<button hidden id="lock">锁定</button></div></header>
+<main><form><h1>机场租车比价</h1><p>LOONG CENTURY · 内部查看</p><input aria-label="看板密码" type="password" placeholder="输入看板密码" required><button>查看报价</button><p id="msg" role="status"></p></form><section hidden></section></main>
+<script>
+const $=s=>document.querySelector(s),form=$('form'),view=$('section'),lock=$('#lock')
+function add(p,t,s){const n=document.createElement(t);n.textContent=s;p.append(n);return n}
+function draw(d){
+view.replaceChildren()
+add(view,'h1','Trip.com 香港站 · 车型排名')
+add(view,'p','阿拉木图时间 '+new Date(d.time).toLocaleString('zh-CN',{timeZone:'Asia/Almaty',hour12:false})+' 更新')
+if(Date.now()-d.time>18*3600000)add(view,'em','数据已超过 18 小时，请核对后使用。')
+add(view,'small','人民币日均价 · 同一车行只取最低价。Skyscanner 暂未接入。')
+for(const x of d.groups){
+const a=add(view,'article','')
+add(a,'h2',x.start.slice(5)+' → '+x.end.slice(5)+' · '+x.days+' 天')
+add(a,'p',x.start+' 10:00 取车 · 已归类 '+x.count+' / '+x.total+' 条')
+const h=add(a,'div','');for(const t of ['车型','最低日价','第二低日价'])add(h,'small',t)
+for(const [g,rows] of x.rows){
+const line=add(a,'div',''),name=add(line,'span',g)
+const rank=rows.findIndex(r=>r[0]==='Loong Century')
+if(rank>1)add(name,'small','LOONG ¥'+rows[rank][1].toFixed(2))
+for(const i of [0,1]){const r=rows[i],s=add(line,'span','');if(!r){add(s,'small','暂无报价');continue}
+add(s,'strong','¥'+r[1].toFixed(2));add(s,r[0]==='Loong Century'?'em':'small',r[0])}
+}}
+}
+lock.onclick=()=>{view.replaceChildren();view.hidden=lock.hidden=true;form.hidden=false}
+form.onsubmit=async e=>{
+e.preventDefault();const m=$('#msg'),btn=$('form button');btn.disabled=true;m.textContent='正在读取…'
+try{const r=await fetch('report.bin',{cache:'no-store'});if(!r.ok)throw Error()
+const a=new Uint8Array(await r.arrayBuffer()),c=crypto.subtle,k=await c.importKey('raw',new TextEncoder().encode($('input').value),'PBKDF2',false,['deriveKey'])
+const key=await c.deriveKey({name:'PBKDF2',salt:a.slice(0,16),iterations:600000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt'])
+const plain=await c.decrypt({name:'AES-GCM',iv:a.slice(16,28)},key,a.slice(28))
+draw(JSON.parse(new TextDecoder().decode(plain)));form.hidden=true;view.hidden=lock.hidden=false;m.textContent=''
+}catch{m.textContent='无法打开报表，请检查密码或稍后重试。'}finally{form.reset();btn.disabled=false}}
+</script></html>
